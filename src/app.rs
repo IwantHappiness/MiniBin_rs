@@ -311,7 +311,7 @@ impl ApplicationHandler<UserEvent> for App {
     fn user_event(&mut self, event_loop: &winit::event_loop::ActiveEventLoop, event: UserEvent) {
         match event {
             UserEvent::TrayIconEvent(tray_icon_event @ TrayIconEvent::DoubleClick { .. }) if matches!(tray_icon_event, TrayIconEvent::DoubleClick { button, .. } if button == MouseButton::Left) => {
-                if let TrayIconEvent::DoubleClick { button: _, .. } = tray_icon_event {
+                if let TrayIconEvent::DoubleClick { .. } = tray_icon_event {
                     if self.conf.trash.double_click_actions == DoubleClickAction::Open {
                         open_trash();
                     } else {
@@ -323,7 +323,7 @@ impl ApplicationHandler<UserEvent> for App {
                 OPEN_ITEM_ID => open_trash(),
                 EMPTY_ITEM_ID => clear_trash(self.parse_flags_trash()),
                 EXIT_ITEM_ID => {
-                    self.conf.write().expect("Failed to write to config.");
+                    self.conf.update().expect("Failed to write to config.");
                     event_loop.exit();
                 }
                 SYSTEM_RECYCLE_ID => {
@@ -335,12 +335,18 @@ impl ApplicationHandler<UserEvent> for App {
                 SYSTEM_SOUND_ID => {
                     self.conf.trash.recycle_no_sound = !self.conf.trash.recycle_no_sound
                 }
-                CLICK_EMPTY_ID => self.conf.trash.double_click_actions = DoubleClickAction::Empty,
-                CLICK_OPEN_ID => self.conf.trash.double_click_actions = DoubleClickAction::Open,
+                CLICK_EMPTY_ID => {
+                    self.conf.trash.double_click_actions = DoubleClickAction::Empty;
+                    self.tray_icon = Some(self.new_tray_icon().unwrap());
+                }
+                CLICK_OPEN_ID => {
+                    self.conf.trash.double_click_actions = DoubleClickAction::Open;
+                    self.tray_icon = Some(self.new_tray_icon().unwrap());
+                }
                 _ => {}
             },
             UserEvent::UpdateTray(size, items) => self.update_tray_icon(size, items),
-            UserEvent::UpdateConfig => self.conf.read().unwrap_or_else(|e| eprintln!("{e}")),
+            UserEvent::UpdateConfig => self.conf.update().unwrap_or_else(|e| eprintln!("{e}")),
             _ => {}
         }
     }
