@@ -10,12 +10,12 @@ opt-level = "s"
 codegen-units = 1
 
 [dependencies]
-anyhow = "1.0.103"
-config = "0.15.25"
+anyhow = "1.0.104"
+config = "0.15.27"
 image = "0.25.10"
-serde = { version = "1.0.228", features = ["derive"] }
-toml = "1.1.2"
-tray-icon = "0.24.1"
+serde = { version = "1.0.229", features = ["derive"] }
+toml = "1.2.1"
+tray-icon = "0.26.1"
 windows-sys = { version = "0.61.2", features = [
     "Win32_UI_Shell",
     "Win32_UI_WindowsAndMessaging",

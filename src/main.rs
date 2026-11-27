@@ -46,7 +46,10 @@ fn main() -> Result<()> {
     let _menu_channel = MenuEvent::receiver();
     let _tray_channel = TrayIconEvent::receiver();
 
-    let mut conf = Config::default();
+    let conf = Config::init().unwrap_or_else(|e| {
+        eprintln!("{e}");
+        Config::default()
+    });
     let proxy = event_loop.create_proxy();
 
     std::thread::spawn(move || {
@@ -56,16 +59,14 @@ fn main() -> Result<()> {
         }
     });
 
-    conf.read().unwrap_or_else(|e| eprintln!("{e}"));
-
     let mut app = App::new(DEFAULT_ICONS, conf);
 
     if let Err(err) = event_loop.run_app(&mut app) {
         println!("Error: {err:?}");
     }
 
-    app.conf.write().expect("Failed write config.");
-
+    // app.conf.write().expect("Failed write config.");
+    Config::write(&app.conf).expect("Failed write config.");
     Ok(())
 }
 

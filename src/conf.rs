@@ -1,7 +1,10 @@
-use anyhow::Result;
+use anyhow::{Context, Error, Result, anyhow};
 use config::{Config as ConfigBuilder, File, FileFormat};
 use serde::{Deserialize, Serialize};
-use std::{fs, path::PathBuf};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+};
 
 const CONFIG_FILE_NAME: &str = "minibin_rs.toml";
 
@@ -19,28 +22,44 @@ pub struct Config {
 }
 
 impl Config {
-    pub fn write(&self) -> Result<()> {
+    pub fn init() -> Result<Self, Error> {
+        let Ok(conf) = Config::read(Path::new(CONFIG_FILE_NAME)) else {
+            let default_conf = Config::default();
+
+            Config::write(&default_conf).context("Failed read ond write config file.")?;
+
+            return Ok(default_conf);
+        };
+
+        Ok(conf)
+    }
+
+    pub fn update(&self) -> Result<()> {
         let conf = toml::to_string_pretty(&self)?;
         fs::write(CONFIG_FILE_NAME, conf)?;
 
         Ok(())
     }
 
-    pub fn read(&mut self) -> Result<()> {
-        let file = PathBuf::from(CONFIG_FILE_NAME);
+    pub fn write(conf: &Config) -> Result<()> {
+        let data = toml::to_string_pretty(&conf)?;
+        fs::write(CONFIG_FILE_NAME, data)?;
+
+        Ok(())
+    }
+
+    pub fn read(path: &Path) -> Result<Self, Error> {
+        let file = PathBuf::from(path);
 
         if !file.exists() {
-            self.write()?;
-            return Ok(());
+            return Err(anyhow!("Config file not exists."));
         }
 
         let config = ConfigBuilder::builder()
             .add_source(File::from(file).format(FileFormat::Toml))
             .build()?;
 
-        *self = config.try_deserialize::<Config>()?;
-
-        Ok(())
+        Ok(config.try_deserialize::<Config>()?)
     }
 }
 
